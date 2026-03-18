@@ -1,0 +1,45 @@
+services:
+
+  db:
+    image: mysql:8.0
+    container_name: ambtech_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: monitoramento
+      MYSQL_USER: ambtech
+      MYSQL_PASSWORD: ambtech123
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "3307:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "ambtech", "-pambtech123"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - ambtech_net
+
+  web:
+    build: .
+    container_name: ambtech_web
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - ambtech_net
+
+volumes:
+  db_data:
+
+networks:
+  ambtech_net:
+    driver: bridge

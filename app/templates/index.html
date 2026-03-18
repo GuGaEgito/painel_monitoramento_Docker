@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AmbTech — Monitoramento Ambiental</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-brand">
+      <div class="header-dot"></div>
+      <span class="header-title">Monitoramento Ambiental</span>
+    </div>
+    <div class="header-right">
+      <span class="header-badge">CANAL #{{ channel_id }}</span>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- Flash -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-container">
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <!-- Top bar -->
+    <div class="top-bar">
+      <div class="top-bar-info">
+        <h2>Integração com ThingSpeak, MySQL e Docker</h2>
+        <p>
+          Este painel le uma sequencia de dados do ThingSpeak, mostra os registros em tabela
+          e salva o historico localmente no MySQL. O botao abaixo envia uma nova leitura simulada.
+        </p>
+      </div>
+      <div class="btn-group">
+        <a href="/enviar" class="btn btn-primary">Enviar nova leitura</a>
+        <a href="/" class="btn btn-secondary">Atualizar</a>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card temp">
+        <div class="kpi-label">Ultima temperatura</div>
+        <div class="kpi-value">
+          {% if ultima_temp != '—' %}
+            {{ "%.2f"|format(ultima_temp) }}<span class="kpi-unit">°C</span>
+          {% else %}
+            <span style="font-size:1.1rem;color:var(--text-muted)">Sem dados</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="kpi-card umid">
+        <div class="kpi-label">Ultima umidade</div>
+        <div class="kpi-value">
+          {% if ultima_umid != '—' %}
+            {{ "%.2f"|format(ultima_umid) }}<span class="kpi-unit">%</span>
+          {% else %}
+            <span style="font-size:1.1rem;color:var(--text-muted)">Sem dados</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="kpi-card count">
+        <div class="kpi-label">Quantidade lida</div>
+        <div class="kpi-value">
+          {{ quantidade }}<span class="kpi-unit">reg.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tables -->
+    <div class="tables-grid">
+
+      <!-- ThingSpeak -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-header-dot dot-blue"></div>
+          <h3>Dados lidos do ThingSpeak</h3>
+        </div>
+        <div class="panel-body">
+          <div class="table-wrapper">
+            {% if registros %}
+            <table>
+              <thead>
+                <tr>
+                  <th>Entry ID</th>
+                  <th>Data/Hora</th>
+                  <th>Temperatura</th>
+                  <th>Umidade</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for r in registros %}
+                <tr>
+                  <td class="id-val">{{ r.entry_id }}</td>
+                  <td>{{ r.data_hora }}</td>
+                  <td class="temp-val">{{ "%.2f"|format(r.temperatura) }} °C</td>
+                  <td class="umid-val">{{ "%.2f"|format(r.umidade) }} %</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+              <i class="empty-icon">[ sem dados ]</i>
+              Nenhum registro recebido do ThingSpeak.<br>
+              Clique em <strong>Enviar nova leitura</strong> para comecar.
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- MySQL -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-header-dot dot-green"></div>
+          <h3>Ultimos registros salvos no MySQL</h3>
+        </div>
+        <div class="panel-body">
+          <div class="table-wrapper">
+            {% if historico_db %}
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Entry</th>
+                  <th>Data</th>
+                  <th>Temp.</th>
+                  <th>Umid.</th>
+                  <th>Origem</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for r in historico_db %}
+                <tr>
+                  <td class="id-val">{{ r.id }}</td>
+                  <td class="id-val">{{ r.entry_id }}</td>
+                  <td>{{ r.data_hora }}</td>
+                  <td class="temp-val">{{ r.temperatura }}</td>
+                  <td class="umid-val">{{ r.umidade }}</td>
+                  <td><span class="badge">{{ r.origem_dado }}</span></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+              <i class="empty-icon">[ vazio ]</i>
+              Banco de dados sem registros ainda.<br>
+              Aguarde os dados serem salvos automaticamente.
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <span class="footer-text">
+      AmbTech Solucoes Inteligentes &nbsp;&middot;&nbsp; Flask + ThingSpeak + MySQL + Docker
+    </span>
+    <span class="footer-text">
+      <a href="https://thingspeak.com/channels/{{ channel_id }}" target="_blank" rel="noopener">
+        Ver canal no ThingSpeak
+      </a>
+    </span>
+  </footer>
+
+</body>
+</html>
